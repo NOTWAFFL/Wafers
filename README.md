@@ -1,7 +1,7 @@
-# Lodge Crawlers — Stage 1 (version 1.2)
+# Lodge Crawlers — version 1.3 (local prototype upgrade)
 
 An original VR game prototype: lobby, cosmetic shop, The Lodge map, and arm-based movement.
-No installs and no build step. All files sit side by side in one folder.
+No installs and no build step. All files sit side by side in one folder. This remains a browser prototype; it is not online multiplayer.
 
 ## Files
 | File | What it does |
@@ -72,7 +72,16 @@ If you still see the old version, clear the browser cache or add `?v=2` to the a
 GitHub keeps every older version under the file's History.
 
 ## Saved data
-Colour and settings are stored in the browser on that device only.
+Colour, settings, Crawler Coins, and purchased cosmetic IDs are stored in browser localStorage on that device only. The prototype starts with 1,800 Crawler Coins. A once-per-calendar-day +250 reward is available from the lobby board. This is local device storage, not a server account; clearing browser data resets it. Purchases equip the cosmetic immediately and retain its owned ID locally.
+
+## Version 1.3 changes
+- Player models redesigned with spider-monkey-inspired faces, long arms, gripping fingers, long legs, toes, and curled tails.
+- Added a local Crawler Coins balance HUD and saved local economy.
+- Shop item plates now purchase/equip cosmetics and check affordability.
+- Added a once-daily 250-coin lobby reward.
+
+## Still not implemented
+The lobby, shop, and Lodge still load as separate areas. There is no server-backed multiplayer, account verification, secure owner room/mod menu, network moderation, synchronized ragdoll system, or fully interactive computer keyboard. The existing computer still has its original settings buttons. Do not treat localStorage or client-side permissions as secure owner authentication.
 
 ## Not in this stage
 Monsters, rounds, full sound design (Stage 2); coins, buying, inventory (Stage 3);

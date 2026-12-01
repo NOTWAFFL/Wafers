@@ -74,7 +74,7 @@ export function shop(settings, look = {}) {
     const [x, z] = slots[i];
     pedestal(x, z);
     a.shapes.push(...place(critter({ color: '#b4b2ac', bust: true, look: { [item.slot]: item.id } }), [x, 0.82, z]));
-    a.button(x, 0.68, z + 0.56, 0, [item.label, `${item.price} coins - TRY`], { type: 'preview', look: { [item.slot]: item.id } }, '#16171b', 0.72, 0.3);
+    a.button(x, 0.68, z + 0.56, 0, [item.label, `${item.price} COINS - BUY`], { type: 'purchase', itemId: item.id, slot: item.slot, look: { [item.slot]: item.id } }, '#16171b', 0.72, 0.3);
   });
 
   // centre statue: gold crawler on a pile of coins

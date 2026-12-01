@@ -123,6 +123,7 @@ export function lobby(settings) {
   info.id = 'info';
   a.pages = { info: INFO_PAGES };
   a.button(-24.25, 1.35, 7.72, Math.PI, 'NEXT', { type: 'page', id: 'info' });
+  a.button(-22.0, 1.35, 7.72, Math.PI, 'DAILY +250', { type: 'dailyReward' }, '#f2c233', 0.95, 0.28);
   board(a, -21.5, 2.15, 7.77, Math.PI, 2.4, 1.6, ['MODES', 'Solo practice: open', 'Monster: Stage 2', 'Multiplayer: Stage 4']);
   [['#6d2a2a', 'NIGHT SHIFT'], ['#2a4a5f', 'CLIMB HIGH'], ['#3f5a2a', 'STAY QUIET']].forEach(([bg, t], i) =>
     board(a, -17.4 + i * 1.7, 2.2, 7.77, Math.PI, 1.3, 1.7, ['LODGE', t], { bg }));

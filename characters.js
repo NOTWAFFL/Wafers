@@ -55,31 +55,61 @@ function cosmetic(id) {
 
 // style: full (with arms) or bust (shop mannequin). look: { hat, face, neck, back }
 export function critter({ color, monster = null, bust = false, look = {} }) {
+  // Long-limbed, spider-monkey-inspired crawler. Shapes face +Z.
   const out = [];
   const B = (...a) => out.push(ball(...a)), C = (...a) => out.push(cyl(...a));
-  const dark = shade(color, 0.7), light = shade(color, 1.28);
-  B(0, 0.42, 0, 0.29, 0.3, 0.23, color);                 // torso
-  B(0, 0.55, -0.02, 0.36, 0.15, 0.2, color);             // shoulders
-  B(0, 0.37, 0.15, 0.17, 0.19, 0.1, light);              // belly patch
-  B(0, 0.8, 0.02, 0.21, 0.2, 0.2, color);                // head
-  B(0, 0.79, 0.14, 0.17, 0.125, 0.085, bust ? light : shade(color, 0.42)); // visor face
-  for (const s of [-1, 1]) {
-    B(s * 0.07, 0.82, 0.215, 0.037, monster ? 0.019 : 0.045, 0.018, monster ? '#ff2a1a' : bust ? '#34383c' : '#fff3b0', { glow: !bust });
-    B(s * 0.205, 0.84, 0, 0.035, 0.07, 0.07, dark);      // ear discs
+  const dark = shade(color, 0.62), light = shade(color, 1.22), muzzle = '#d8b49a';
+  // compact torso, shoulder mantle and warm face mask
+  B(0, 0.43, -0.015, 0.245, 0.29, 0.205, color);
+  B(0, 0.56, -0.025, 0.29, 0.13, 0.19, light);
+  B(0, 0.38, 0.155, 0.135, 0.16, 0.075, shade(color, 1.42));
+  B(0, 0.83, 0.025, 0.205, 0.205, 0.19, color);
+  // rounded ears with inner fur
+  for (const side of [-1, 1]) {
+    B(side * 0.205, 0.85, 0.005, 0.075, 0.09, 0.055, dark);
+    B(side * 0.218, 0.85, 0.047, 0.041, 0.055, 0.018, '#d58f83');
   }
-  B(0, 0.73, 0.22, 0.055, 0.016, 0.012, '#121315');      // mouth
+  // expressive eye sockets, eyes, pupils and brows
+  for (const side of [-1, 1]) {
+    B(side * 0.075, 0.875, 0.181, 0.064, 0.068, 0.027, shade(color, 0.48));
+    B(side * 0.075, 0.877, 0.204, 0.043, 0.049, 0.018, '#fff4d5');
+    B(side * 0.071, 0.876, 0.219, 0.019, 0.027, 0.012, '#24201c');
+    B(side * 0.064, 0.889, 0.229, 0.008, 0.01, 0.006, '#ffffff');
+    C([side * 0.075, 0.948, 0.17], [side * 0.12, 0.956, 0.16], 0.018, 0.015, dark);
+  }
+  // broad muzzle, nose and smile
+  B(0, 0.765, 0.195, 0.13, 0.085, 0.065, muzzle);
+  B(0, 0.803, 0.245, 0.045, 0.026, 0.02, '#49302b');
+  for (const side of [-1, 1]) B(side * 0.025, 0.786, 0.255, 0.009, 0.007, 0.006, '#20191a');
+  C([-0.045, 0.727, 0.238], [0, 0.716, 0.25], 0.008, 0.008, '#70433d');
+  C([0, 0.716, 0.25], [0.045, 0.727, 0.238], 0.008, 0.008, '#70433d');
   if (!bust) {
-    const reach = monster === 'stalker' ? 0.62 : 0.5;
-    for (const s of [-1, 1]) {
-      C([s * 0.3, 0.54, 0], [s * 0.5, 0.3, 0.03], 0.1, 0.075, color);
-      C([s * 0.5, 0.3, 0.03], [s * reach, 0.07, 0.1], 0.075, 0.055, color);
-      B(s * (reach + 0.01), 0.055, 0.12, 0.08, 0.05, 0.1, dark);
+    // Extra-long arms, tapered forearms, palms and separated fingers.
+    for (const side of [-1, 1]) {
+      C([side * 0.25, 0.57, 0], [side * 0.39, 0.39, 0.015], 0.085, 0.068, color);
+      B(side * 0.39, 0.39, 0.015, 0.071, 0.075, 0.07, light);
+      C([side * 0.39, 0.39, 0.015], [side * 0.53, 0.13, 0.09], 0.066, 0.047, color);
+      B(side * 0.54, 0.105, 0.105, 0.075, 0.055, 0.075, dark);
+      for (let f = -1; f <= 2; f++) {
+        const fx = side * (0.50 + (f + 1.5) * 0.025);
+        C([fx, 0.105, 0.13], [fx + side * (f - 0.5) * 0.018, 0.045, 0.19], 0.014, 0.009, dark, { seg: 6 });
+      }
+      // Long bent legs and broad gripping feet
+      C([side * 0.12, 0.31, -0.005], [side * 0.17, 0.18, 0.015], 0.085, 0.062, color);
+      C([side * 0.17, 0.18, 0.015], [side * 0.205, 0.055, 0.14], 0.058, 0.045, dark);
+      B(side * 0.205, 0.045, 0.19, 0.085, 0.04, 0.12, dark);
+      for (let toe = -1; toe <= 1; toe++) C([side * 0.205 + toe * 0.035, 0.045, 0.22], [side * 0.205 + toe * 0.045, 0.035, 0.29], 0.014, 0.008, dark, { seg: 6 });
     }
-    C([0, 0, 0], [0, 0.16, 0], 0.1, 0.19, shade(color, 0.5), { seg: 10 }); // hover base
+    // Long curling prehensile tail built from tapered articulated-looking segments.
+    const tail = [[0,0.34,-0.17],[0.05,0.19,-0.34],[0.13,0.12,-0.52],[0.25,0.17,-0.65],[0.31,0.31,-0.69],[0.27,0.43,-0.64],[0.19,0.45,-0.58]];
+    for (let i = 0; i < tail.length - 1; i++) C(tail[i], tail[i+1], 0.052 - i*0.004, 0.048 - i*0.004, i % 2 ? dark : color, { seg: 8 });
+    B(0.19, 0.45, -0.58, 0.052, 0.052, 0.052, dark);
   }
-  if (monster) for (let i = -2; i <= 2; i++) C([i * 0.032, 0.75, 0.225], [i * 0.032, 0.69, 0.23], 0.015, 0, '#f6f0dc', { seg: 4 });
-  if (monster === 'horned') for (const s of [-1, 1]) C([s * 0.13, 0.94, 0], [s * 0.32, 1.24, 0.06], 0.065, 0, '#e8dcc0');
-  if (monster === 'stalker') for (let i = -3; i <= 3; i++) C([i * 0.05, 0.96, -0.05], [i * 0.1, 1.3 - Math.abs(i) * 0.055, -0.12], 0.025, 0, '#d5dde0', { seg: 4 });
+  if (monster) {
+    for (let i = -2; i <= 2; i++) C([i * 0.032, 0.75, 0.225], [i * 0.032, 0.69, 0.23], 0.015, 0, '#f6f0dc', { seg: 4 });
+    if (monster === 'horned') for (const side of [-1, 1]) C([side * 0.13, 0.94, 0], [side * 0.32, 1.24, 0.06], 0.065, 0, '#e8dcc0');
+    if (monster === 'stalker') for (let i = -3; i <= 3; i++) C([i * 0.05, 0.96, -0.05], [i * 0.1, 1.3 - Math.abs(i) * 0.055, -0.12], 0.025, 0, '#d5dde0', { seg: 4 });
+  }
   for (const slot of ['hat', 'face', 'neck', 'back']) if (look[slot]) out.push(...cosmetic(look[slot]));
   return out;
 }

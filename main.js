@@ -5,6 +5,8 @@ import { buildArea, critter, settingsLines } from './levels.js';
 import { createPlayer, stepArms, stepWalk, VR_BODY, WALK_BODY, add, sub, len } from './physics.js';
 import { buildAreaObjects, createArms, disposeGroup, setCritter } from './scene.js';
 import { sfx, unlockAudio } from './sound.js';
+import { ITEMS } from './characters.js';
+const awaitlessItems = () => ITEMS;
 
 const $ = id => document.getElementById(id);
 loadSettings();
@@ -42,6 +44,11 @@ fade.renderOrder = 999; fade.visible = false;
 scene.add(fade);
 
 let area, objects, solids, player, yaw = 0, pitch = 0, pageIndex = {}, outfit = {}, tint = null;
+const ECONOMY_KEY = 'lodgeCrawlers.economy.v1';
+let economy = { coins: 1800, owned: [] };
+try { economy = { ...economy, ...JSON.parse(localStorage.getItem(ECONOMY_KEY) || '{}') }; } catch {}
+const saveEconomy = () => { try { localStorage.setItem(ECONOMY_KEY, JSON.stringify(economy)); } catch {} updateCoinHud(); };
+function updateCoinHud() { const el = document.getElementById('coinHud'); if (el) el.textContent = `🪙 ${economy.coins.toLocaleString()} CRAWLER COINS`; }
 let playing = false, warmup = 0, lastLocal = null, transition = null, respawnTimer = 0, snapReady = true;
 
 function loadArea(id, at, facing) {
@@ -90,6 +97,19 @@ function press(button) {
   }
   if (a.type === 'color') { SETTINGS.color = a.color; tint = null; saveSettings(); arms.setColor(a.color); dress(); }
   if (a.type === 'preview') { Object.assign(outfit, a.look); if (a.color) tint = a.color; dress(); }
+  if (a.type === 'purchase') {
+    const already = economy.owned.includes(a.itemId);
+    const item = (awaitlessItems()).find(q => q.id === a.itemId);
+    if (!item) return;
+    if (!already && economy.coins < item.price) { const msg = document.getElementById('coinHud'); if (msg) msg.textContent = `NOT ENOUGH COINS · NEED ${item.price}`; return; }
+    if (!already) { economy.coins -= item.price; economy.owned.push(a.itemId); saveEconomy(); }
+    outfit[a.slot] = a.itemId; tint = null; dress();
+    const msg = document.getElementById('coinHud'); if (msg) msg.textContent = already ? `EQUIPPED · ${item.label}` : `PURCHASED · ${item.label}`;
+  }
+  if (a.type === 'dailyReward') {
+    const day = new Date().toISOString().slice(0,10);
+    if (localStorage.getItem('lodgeCrawlers.daily') !== day) { economy.coins += 250; localStorage.setItem('lodgeCrawlers.daily', day); saveEconomy(); }
+  }
   if (a.type === 'clear') { outfit = {}; tint = null; dress(); }
 }
 
@@ -313,6 +333,7 @@ $('vr').onclick = async () => {
 };
 
 loadArea('lobby');
+updateCoinHud();
 $('play').disabled = false;
 $('msg').textContent = '';
 const vrReady = navigator.xr ? navigator.xr.isSessionSupported('immersive-vr') : Promise.resolve(false);
