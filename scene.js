@@ -1,12 +1,14 @@
 // Everything that creates Three.js objects.
 import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { critter } from './characters.js';
 import { buildMesh, rgb } from './mesher.js';
 import { handParts } from './levels.js';
 
 THREE.ColorManagement.enabled = false; // colours appear exactly as written in levels.js
 
-export function meshFromBoxes(boxes, light) {
-  const data = buildMesh(boxes, light);
+export function meshFromBoxes(boxes, light, cell = 0.45) {
+  const data = buildMesh(boxes, light, cell);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
   g.setAttribute('color', new THREE.BufferAttribute(data.color, 3));
@@ -50,8 +52,8 @@ function panel(lines, w, h, bg, fg) {
 
 export function buildAreaObjects(area) {
   const group = new THREE.Group();
-  group.add(meshFromBoxes([...area.boxes, ...area.shapes], { lamps: area.lamps, ambient: area.ambient }));
-  const signs = {}, displays = {}, spinners = [], buttons = [], tryOns = [];
+  group.add(meshFromBoxes([...area.boxes, ...area.shapes], { lamps: area.lamps, ambient: area.ambient, fast: area.name === 'The Connected Lodge' }, area.name === 'The Connected Lodge' ? 1.1 : 0.45));
+  const signs = {}, displays = {}, spinners = [], buttons = [], tryOns = [], monsters = [];
   for (const s of area.signs) {
     const m = panel(s.lines, s.w, s.h, s.bg, s.fg);
     m.position.set(s.x, s.y, s.z); m.rotation.y = s.yaw;
@@ -78,9 +80,24 @@ export function buildAreaObjects(area) {
     group.add(holder);
     if (d.spin) spinners.push(holder);
     if (d.look) tryOns.push(holder); // shows your colour and previewed items
-    if (d.mirror) { displays.mirror = holder; displays.mirrorYaw = d.yaw; }
+    if (d.mirror) {
+      displays.mirror = holder; displays.mirrorYaw = d.yaw;
+      const mirror = new Reflector(new THREE.PlaneGeometry(1.9, 2.25), {
+        clipBias: 0.003, textureWidth: 512, textureHeight: 512, color: 0x9aa6ad,
+      });
+      mirror.position.set(d.pos[0], 1.35, d.pos[2] - 0.42);
+      mirror.rotation.y = d.yaw;
+      group.add(mirror);
+    }
   }
-  return { group, signs, displays, spinners, buttons, tryOns };
+  for (const m of (area.monsters || [])) {
+    const holder = new THREE.Group();
+    holder.position.set(...m.pos);
+    holder.add(meshFromBoxes(critter({ color: m.color, monster: 'stalker' })));
+    group.add(holder);
+    monsters.push({ holder, spawn: m.pos.slice(), speed: m.speed || 1.5, name: m.name || 'Crawler' });
+  }
+  return { group, signs, displays, spinners, buttons, tryOns, monsters };
 }
 
 export function setCritter(holder, parts) {

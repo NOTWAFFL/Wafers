@@ -1,0 +1,8 @@
+{
+  "name": "lodge-crawlers",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Lodge Crawlers browser game with room-code multiplayer",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}

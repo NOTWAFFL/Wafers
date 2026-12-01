@@ -20,9 +20,23 @@
   #cross{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.7;pointer-events:none}
   #coinHud{top:max(12px,env(safe-area-inset-top));right:12px;padding:9px 12px;border-radius:8px;background:#171b20dd;border:1px solid #d6a92f;color:#ffd85b;font-weight:800;font-size:13px;letter-spacing:.4px;pointer-events:none}
   #msg{color:#ff8a75;font-weight:600}
+  #roomControls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:520px;width:100%}
+  #roomCode{min-width:0;width:180px;padding:12px;border-radius:8px;border:1px solid #66717a;background:#171b20;color:#fff;font-size:18px;text-transform:uppercase;text-align:center}
+  #roomControls button{min-width:145px;font-size:15px;padding:12px}
+  #roomStatus{min-height:22px;color:#8dfff0;font-weight:700}
+  #levelHud{top:58px;left:12px;padding:8px 10px;border-radius:8px;background:#171b20dd;border:1px solid #6a8e75;font-weight:700;font-size:12px;pointer-events:none}
+  #safeHud{top:98px;left:12px;padding:7px 10px;border-radius:8px;background:#123a38dd;color:#8dfff0;font-weight:800;font-size:12px;display:none;pointer-events:none}
+  #hitFlash{display:none;position:fixed;inset:0;z-index:7;align-items:center;justify-content:center;background:#b52d2d33;color:#fff;font-size:clamp(28px,8vw,64px);font-weight:1000;letter-spacing:4px;text-shadow:0 3px 12px #000;pointer-events:none}
+  #computerPanel{display:none;position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,560px);padding:14px;border:2px solid #70d9ff;border-radius:14px;background:#101820f5;box-shadow:0 12px 50px #000b;text-align:center}
+  #computerPanel h2{color:#8dfff0;margin-bottom:8px}
+  #computerText{width:100%;height:90px;background:#07110d;color:#9cffb1;border:1px solid #4a8060;border-radius:8px;padding:10px;font:16px monospace;user-select:text;-webkit-user-select:text}
+  #computerKeys{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:10px}
+  #computerKeys button{min-width:0;padding:9px 2px;font-size:13px;border-radius:5px;background:#35434d;color:#fff}
+  #computerKeys button.wide{grid-column:span 2}
+  #computerClose{min-width:0;margin-top:10px;padding:9px 20px;font-size:14px}
 </style>
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
 </script>
 </head>
 <body>
@@ -31,6 +45,8 @@
   <p>Version 1.3: spider-monkey crawlers and Crawler Coins.</p>
   <button id="vr" disabled>Checking for VR…</button>
   <button id="play" disabled>Preview on screen</button>
+  <div id="roomControls"><button id="createRoom" type="button">Create private room</button><input id="roomCode" maxlength="6" placeholder="ROOM CODE" autocomplete="off"><button id="joinRoom" type="button">Join room</button></div>
+  <p id="roomStatus">Room codes need the included multiplayer server.</p>
   <p id="msg">Loading…</p>
   <p><b>Quest:</b> push your hands against floors and walls to move. Right stick turns. Touch a button with your hand to press it. Hold B or Y for 1 second to respawn.</p>
   <p><b>iPhone:</b> left side of screen walks, right side looks, tap a 3D button to press it.</p>
@@ -38,6 +54,10 @@
 <button id="back" class="hud">Menu</button>
 <button id="jump" class="hud">Jump</button>
 <div id="coinHud" class="hud">🪙 1,800 CRAWLER COINS</div>
+<div id="levelHud" class="hud">LEVEL 1 · WAREHOUSE RUN</div>
+<div id="safeHud" class="hud">SAFE ZONE · MONSTERS BLOCKED</div>
+<div id="hitFlash">TAGGED!</div>
+<div id="computerPanel"><h2>LODGE-OS TERMINAL</h2><textarea id="computerText" placeholder="Type using the on-screen keys…"></textarea><div id="computerKeys"></div><button id="computerClose">CLOSE COMPUTER</button></div>
 <div id="cross" class="hud"></div>
 <script>
   // Shows loading problems on screen (there is no developer console on iPhone or Quest).

@@ -165,9 +165,16 @@ function applyContacts(player, normals, dt) {
 
 // Simple walking used by the phone/desktop preview.
 export function stepWalk(player, solids, dt, wish, jump) {
-  if (jump && player.grounded) player.vel[1] = 4.2;
-  player.vel[0] = wish[0] * CONFIG.walkSpeed;
-  player.vel[2] = wish[1] * CONFIG.walkSpeed;
+  if (jump && player.grounded) { player.vel[1] = 4.45; player.grounded = false; }
+  const control = player.grounded ? 13.5 : 4.0;
+  const targetX = wish[0] * CONFIG.walkSpeed, targetZ = wish[1] * CONFIG.walkSpeed;
+  const blend = Math.min(1, control * dt);
+  player.vel[0] += (targetX - player.vel[0]) * blend;
+  player.vel[2] += (targetZ - player.vel[2]) * blend;
+  if (Math.hypot(wish[0], wish[1]) < 0.01 && player.grounded) {
+    const friction = Math.max(0, 1 - 10 * dt);
+    player.vel[0] *= friction; player.vel[2] *= friction;
+  }
   player.vel[1] -= CONFIG.gravity * dt;
   const delta = mul(player.vel, dt);
   let moved = moveBody(player.head, delta, player.body, solids);

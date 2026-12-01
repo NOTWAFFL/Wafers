@@ -40,11 +40,11 @@ const contains = (b, p) => p[0] > b.min[0] && p[0] < b.max[0] && p[1] > b.min[1]
 
 export function buildMesh(items, light = null, cell = 0.45) {
   const position = [], color = [], index = [];
-  const casters = light ? items.filter(b => !b.type && b.shadow !== false && !b.glow) : [];
+  const casters = light && !light.fast ? items.filter(b => !b.type && b.shadow !== false && !b.glow) : [];
   // each lamp only needs to test the boxes within its reach
   const lamps = light ? light.lamps.map(l => ({
     ...l, tint: l.tint ? rgb(l.tint) : [1, 1, 1],
-    near: casters.filter(b => [0, 1, 2].every(i => b.min[i] < l.pos[i] + l.range && b.max[i] > l.pos[i] - l.range)),
+    near: light.fast ? [] : casters.filter(b => [0, 1, 2].every(i => b.min[i] < l.pos[i] + l.range && b.max[i] > l.pos[i] - l.range)),
   })) : [];
 
   function vertex(p, n, item, base, grain) {
@@ -80,7 +80,7 @@ export function buildMesh(items, light = null, cell = 0.45) {
       const du = item.max[u] - item.min[u], dv = item.max[v] - item.min[v];
       const at = (fu, fv, out = 0) => { const p = [0, 0, 0]; p[n] = (s > 0 ? item.max[n] : item.min[n]) + s * out; p[u] = item.min[u] + du * fu; p[v] = item.min[v] + dv * fv; return p; };
       // skip faces that are completely buried inside another box
-      if (light && casters.some(c => c !== item && [[0.01, 0.01], [0.99, 0.01], [0.01, 0.99], [0.99, 0.99]].every(([a, b]) => contains(c, at(a, b, 0.005))))) return;
+      if (light && !light.fast && casters.some(c => c !== item && [[0.01, 0.01], [0.99, 0.01], [0.01, 0.99], [0.99, 0.99]].every(([a, b]) => contains(c, at(a, b, 0.005))))) return;
       const nu = light && !item.glow ? Math.max(1, Math.min(90, Math.ceil(du / cell))) : 1;
       const nv = light && !item.glow ? Math.max(1, Math.min(90, Math.ceil(dv / cell))) : 1;
       const normal = [0, 0, 0]; normal[n] = s;

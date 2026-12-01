@@ -138,6 +138,7 @@ export function lobby(settings) {
   for (let r = 0; r < 4; r++) for (let c = 0; c < 13; c++) a.deco(-28.95 + r * 0.095, 0.835, 0.84 + c * 0.11, 0.072, 0.035, 0.085, '#8f8d96');
   [['TURN MODE', 'turnMode'], ['TURN SPEED', 'turnSpeed'], ['ARM LENGTH', 'armLength'], ['SOUND', 'sound']].forEach(([label, key], i) =>
     a.button(-28.52, 0.62, 0.4 + i * 0.73, Math.PI / 2, label, { type: 'setting', key }, '#6fc8ff', 0.66, 0.2));
+  a.button(-28.52, 0.62, 3.45, Math.PI / 2, 'OPEN KEYBOARD', { type: 'computer' }, '#69d6b0', 0.9, 0.22);
 
   // pipes, shelving and cargo
   pipe(a, [-29.55, 4.3, -9.8], [-29.55, 4.3, 7.8], 0.22);
