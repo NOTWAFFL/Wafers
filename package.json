@@ -1,8 +1,7 @@
 {
-  "name": "lodge-crawlers",
-  "version": "1.4.0",
+  "name": "lodge-crawlers-single-player",
+  "version": "2.0.0",
   "private": true,
-  "description": "Lodge Crawlers browser game with room-code multiplayer",
-  "scripts": { "start": "node server.js" },
-  "dependencies": { "ws": "^8.18.0" }
+  "description": "Lodge Crawlers single-player horror adventure with a Miku companion",
+  "scripts": { "start": "node server.js" }
 }

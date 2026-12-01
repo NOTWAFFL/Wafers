@@ -3,10 +3,9 @@ import * as THREE from 'three';
 import { CONFIG, SETTINGS, loadSettings, saveSettings } from './config.js';
 import { buildArea, critter, settingsLines, LEVELS } from './levels.js';
 import { createPlayer, stepArms, stepWalk, VR_BODY, WALK_BODY, add, sub, len } from './physics.js';
-import { buildAreaObjects, createArms, disposeGroup, setCritter, meshFromBoxes } from './scene.js';
+import { buildAreaObjects, createArms, disposeGroup, setCritter, meshFromBoxes, createMikuCompanion } from './scene.js';
 import { sfx, unlockAudio } from './sound.js';
 import { ITEMS } from './characters.js';
-import { connectRoom, sendRoomState } from './network.js';
 const awaitlessItems = () => ITEMS;
 
 const $ = id => document.getElementById(id);
@@ -23,6 +22,10 @@ renderer.xr.setReferenceSpaceType('local-floor');
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xc7eaff, 0x253044, 1.7));
+const keyLight = new THREE.DirectionalLight(0xfff2d9, 2.2);
+keyLight.position.set(-4, 8, 5); scene.add(keyLight);
+const fillLight = new THREE.PointLight(0x55eee5, 1.15, 7); fillLight.position.set(0, 1.8, 0.25);
 const rig = new THREE.Group(); // moves and turns the player; the camera sits inside it
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 80);
 camera.rotation.order = 'YXZ';
@@ -53,8 +56,11 @@ try { economy = { ...economy, ...JSON.parse(localStorage.getItem(ECONOMY_KEY) ||
 const saveEconomy = () => { try { localStorage.setItem(ECONOMY_KEY, JSON.stringify(economy)); } catch {} updateCoinHud(); };
 function updateCoinHud() { const el = document.getElementById('coinHud'); if (el) el.textContent = `🪙 ${economy.coins.toLocaleString()} CRAWLER COINS`; }
 let playing = false, warmup = 0, lastLocal = null, transition = null, respawnTimer = 0, snapReady = true;
-let networkRoom = null, networkTick = 0, currentLevel = 0, hitCooldown = 0;
-const remotePlayers = new Map();
+let currentLevel = 0, hitCooldown = 0;
+const miku = createMikuCompanion();
+scene.add(miku);
+miku.add(fillLight);
+let mikuMoodTimer = 0, mikuMoodIndex = 0;
 const completedLevels = new Set();
 
 function loadArea(id, at, facing) {
@@ -263,6 +269,36 @@ function updateVR(dt) {
 function inZone(pos, zones = area.safeZones || []) {
   return zones.some(z => pos[0] >= z.min[0] && pos[0] <= z.max[0] && pos[1] >= z.min[1] && pos[1] <= z.max[1] && pos[2] >= z.min[2] && pos[2] <= z.max[2]);
 }
+function updateMikuCompanion(dt) {
+  if (!player || !miku) return;
+  const px = player.head[0], pz = player.head[2];
+  const tx = px + Math.sin(yaw) * 1.65;
+  const tz = pz + Math.cos(yaw) * 1.65;
+  const ty = Math.max(0, player.head[1] - 1.28);
+  const dx = tx - miku.position.x, dz = tz - miku.position.z;
+  const distance = Math.hypot(dx, dz);
+  const follow = distance > 8 ? 1 : 1 - Math.exp(-dt * (distance > 2.4 ? 3.8 : 1.8));
+  miku.position.x += dx * follow;
+  miku.position.z += dz * follow;
+  miku.position.y += (ty - miku.position.y) * Math.min(1, dt * 7);
+  const towardPlayer = Math.atan2(-(px - miku.position.x), -(pz - miku.position.z));
+  miku.rotation.y += Math.atan2(Math.sin(towardPlayer - miku.rotation.y), Math.cos(towardPlayer - miku.rotation.y)) * Math.min(1, dt * 5);
+  const moving = distance > 0.28;
+  const bob = Math.sin(performance.now() * 0.006) * (moving ? 0.045 : 0.018);
+  miku.position.y = ty + bob;
+  const tails = miku.userData.pigtails || [];
+  tails.forEach((tail, i) => { tail.rotation.z = (i ? -1 : 1) * (0.08 + Math.sin(performance.now() * 0.004 + i * 2) * (moving ? 0.18 : 0.07)); tail.rotation.x = Math.sin(performance.now() * 0.003 + i) * 0.08; });
+  if (miku.userData.halo) miku.userData.halo.rotation.z += dt * 0.55;
+  if (miku.userData.tag) miku.userData.tag.quaternion.copy(camera.quaternion).premultiply(miku.quaternion.clone().invert());
+  mikuMoodTimer -= dt;
+  if (mikuMoodTimer <= 0) {
+    mikuMoodTimer = 7.5;
+    const lines = ['MIKU: Let’s explore together!', 'MIKU: I’ll stay close!', 'MIKU: I think I heard something…', 'MIKU: You lead, I’ll follow!', 'MIKU: We can do this!'];
+    const nearMonster = (objects.monsters || []).some(m => m.holder.position.distanceTo(miku.position) < 8);
+    $('mikuHud').textContent = nearMonster ? 'MIKU: Stay close to me…' : lines[mikuMoodIndex++ % lines.length];
+  }
+}
+
 function updateWorldSystems(dt) {
   const safe = inZone(player.head);
   $('safeHud').style.display = safe ? 'block' : 'none';
@@ -295,33 +331,6 @@ function updateWorldSystems(dt) {
   if (label) label.textContent = `${(zones[currentLevel]?.name || (area.name === 'Monster Mode Arena' ? 'MONSTER MODE' : 'FREE ROAM')).toUpperCase()} · ${completedLevels.size}/3 CHECKPOINTS`; 
 }
 
-function addRemotePlayer(p) {
-  if (!p.id || p.id === networkRoom?.id) return;
-  let entry = remotePlayers.get(p.id);
-  if (!entry) {
-    const group = new THREE.Group();
-    group.add(meshFromBoxes(critter({ color: p.color || '#5f9e4a' })));
-    scene.add(group); entry = { group }; remotePlayers.set(p.id, entry);
-  }
-  entry.group.position.set(Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 0);
-  entry.group.rotation.y = Number(p.yaw) || 0;
-}
-function syncRemotePlayers(players) {
-  const active = new Set(players.map(p => p.id));
-  for (const p of players) addRemotePlayer(p);
-  for (const [id, entry] of remotePlayers) if (!active.has(id)) { scene.remove(entry.group); disposeGroup(entry.group); remotePlayers.delete(id); }
-}
-async function joinMultiplayer(mode) {
-  const status = $('roomStatus'); status.textContent = 'Connecting to room server…';
-  try {
-    if (networkRoom?.ws) networkRoom.ws.close();
-    networkRoom = await connectRoom(mode, $('roomCode').value, { status: t => status.textContent = t, players: syncRemotePlayers });
-    $('roomCode').value = networkRoom.code;
-    status.textContent = `ROOM CODE: ${networkRoom.code} · SHARE WITH FRIENDS`;
-  } catch (err) { status.textContent = err.message; }
-}
-$('createRoom').onclick = () => joinMultiplayer('create');
-$('joinRoom').onclick = () => joinMultiplayer('join');
 $('computerClose').onclick = () => $('computerPanel').style.display = 'none';
 const keyboardRows = ['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
 for (const row of keyboardRows) for (const ch of row) {
@@ -342,11 +351,7 @@ renderer.setAnimationLoop(() => {
     if (renderer.xr.isPresenting) updateVR(dt); else updatePreview(dt);
     if (player.head[1] < -4) respawn();
     updateWorldSystems(dt);
-    networkTick += dt;
-    if (networkRoom && networkTick > 0.08) {
-      networkTick = 0;
-      sendRoomState(networkRoom, { x: player.head[0], y: player.head[1] - 0.8, z: player.head[2], yaw, color: SETTINGS.color });
-    }
+    updateMikuCompanion(dt);
     for (const t of area.triggers || []) if (player.head.every((v, i) => v > t.min[i] && v < t.max[i])) goTo(t.action);
   } else if (!playing) {
     camera.position.set(...add(area.spawn, [0, 0.4, 0]));
@@ -394,7 +399,7 @@ function showMenu() {
 }
 $('play').onclick = () => { respawn(); startPreview(); };
 $('back').onclick = showMenu;
-const monsterModeButton = document.createElement('button'); monsterModeButton.textContent = 'Enter Monster Mode Arena'; monsterModeButton.onclick = () => { loadArea('monster'); startPreview(); }; $('menu').insertBefore(monsterModeButton, $('roomControls'));
+const monsterModeButton = document.createElement('button'); monsterModeButton.textContent = 'Enter Monster Mode Arena'; monsterModeButton.onclick = () => { loadArea('monster'); startPreview(); }; $('menu').insertBefore(monsterModeButton, $('msg'));
 $('jump').addEventListener('pointerdown', () => { jumpQueued = true; });
 
 $('vr').onclick = async () => {
@@ -420,6 +425,7 @@ $('vr').onclick = async () => {
 };
 
 loadArea('world');
+miku.position.set(area.spawn[0] + 1.6, 0, area.spawn[2] + 1.6);
 updateCoinHud();
 $('play').disabled = false;
 $('msg').textContent = '';

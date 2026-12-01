@@ -63,6 +63,20 @@ function mergeWorld(settings, look) {
     f.solid(x, 0, z, 0.45, h, 0.45);
   }
   for (let i = 0; i < 9; i++) f.box(30 + i * 3, 0, -11 - (i % 3) * 2, 1.1, 0.35 + (i % 2) * 0.25, 1.1, '#6b6045');
+  // Glowing mushrooms and tiny lanterns make the forest path easier to read.
+  for (let i = 0; i < 14; i++) {
+    const x = 28 + ((i * 9) % 30), z = -35 + ((i * 13) % 25);
+    const tint = i % 3 === 0 ? '#f19acb' : (i % 3 === 1 ? '#80e8d7' : '#b4c6ff');
+    f.cyl([x, 0.02, z], [x, 0.24, z], 0.065, 0.045, '#d5c7a7');
+    f.ball(x, 0.27, z, 0.18, 0.10, 0.18, tint, { glow: true, seg: 9 });
+    f.ball(x, 0.34, z, 0.055, 0.025, 0.055, '#fff4d6', { glow: true, seg: 8 });
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = 31 + i * 4.2, z = -18 - (i % 2) * 5;
+    f.cyl([x, 2.2, z], [x, 3.3, z], 0.025, 0.025, '#343a43');
+    f.ball(x, 2.05, z, 0.14, 0.19, 0.14, '#9be9ff', { glow: true, seg: 9 });
+    f.lamp(x, 2.05, z, 0.55, 5.5, '#86dcff');
+  }
   f.lamp(53, 3.4, -23, 1.1, 13, '#a8d8ff');
   f.cyl([53, 0, -23], [53, 1.1, -23], 1.1, 0.9, '#4d5b48', { seg: 8 });
   f.cyl([53, 1.1, -23], [53, 1.2, -23], 0.95, 0.95, '#d8c477', { glow: true, seg: 8 });
