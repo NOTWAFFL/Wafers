@@ -1,19 +1,33 @@
-# Lodge Crawlers — Stage 1
+# Lodge Crawlers — Stage 1 (version 1.2)
 
 An original VR game prototype: lobby, cosmetic shop, The Lodge map, and arm-based movement.
 No installs and no build step. All files sit side by side in one folder.
 
 ## Files
-| File | What it does | Edit it to... |
-|---|---|---|
-| index.html | Start page and on-screen controls; loads Three.js 0.170.0 | change the menu |
-| config.js | Movement tuning, colours, saved settings | change how movement feels |
-| levels.js | Lobby, shop, Lodge, furniture, characters | change or add rooms |
-| mesher.js | Builds room geometry with baked light and shadows | change lighting style |
-| physics.js | Collisions, arm locomotion, preview walking | change movement logic |
-| scene.js | Three.js objects, signs, buttons, arms | change visuals |
-| sound.js | Tap, button and door sounds | change sounds |
-| main.js | Game loop, VR and touch input, area changes | add features |
+| File | What it does |
+|---|---|
+| index.html | Start page and on-screen controls; loads Three.js 0.170.0 |
+| config.js | Movement tuning, colours, saved settings |
+| levels.js | Picks which area to load |
+| lobby.js | Spawn room, main hall and warehouse |
+| shop.js | Shop, limited alcove, fitting room, bundle room |
+| lodge.js | The Lodge gameplay map |
+| kit.js | Shared building blocks: walls, lights, furniture |
+| characters.js | Original characters, cosmetics and monsters |
+| mesher.js | Builds geometry with baked light and shadows |
+| physics.js | Collisions, arm locomotion, preview walking |
+| scene.js | Three.js objects, signs, buttons, arms |
+| sound.js | Tap, button and door sounds |
+| main.js | Game loop, VR and touch input, area changes |
+
+## Update an existing upload to version 1.2
+In your repository choose **Add file > Upload files**, select **all 14 files**, and commit.
+Same-named files are replaced. Wait about 10 minutes (browsers cache the old files), then reload.
+
+## Finding your way
+Spawn room: the shop doorway is straight ahead (walk in). The wide openings on the left lead
+to the main hall (screens, settings computer, monsters). From the hall, the hazard-striped
+opening leads to the warehouse, where the Lodge door is.
 
 ## Put it online from your iPhone (GitHub Pages, free)
 1. Save the files: download each one (or the zip, then tap it in the Files app to unzip).
@@ -43,14 +57,14 @@ touch a button with your hand; hold **B** or **Y** for one second to respawn;
 press the Meta button to leave. Seated play is possible, standing is better.
 
 Comfort: arm movement can cause motion sickness. Start with snap turning
-(lobby settings terminal) and stop if you feel unwell.
+(settings computer in the main hall) and stop if you feel unwell.
 
 ## Check list for your first headset test
 - Do the hands line up with your controllers?
 - Can you move, leap, and climb the Lodge stairs?
-- Is arm length comfortable? (settings terminal)
-- Do all three areas load, and do you return to the lobby?
-- Is motion smooth in the Lodge (the largest room)?
+- Is arm length comfortable? (settings computer)
+- Do the lobby, shop and Lodge load, and can you get back?
+- Is motion smooth in the lobby, shop and Lodge?
 
 ## Updating
 Upload the changed file with the same name and commit. Reload the page after a minute.

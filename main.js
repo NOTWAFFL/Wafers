@@ -1,7 +1,7 @@
 // Game loop, input, buttons, area changes.
 import * as THREE from 'three';
 import { CONFIG, SETTINGS, loadSettings, saveSettings } from './config.js';
-import { buildArea, critter, INFO_PAGES, settingsLines } from './levels.js';
+import { buildArea, critter, settingsLines } from './levels.js';
 import { createPlayer, stepArms, stepWalk, VR_BODY, WALK_BODY, add, sub, len } from './physics.js';
 import { buildAreaObjects, createArms, disposeGroup, setCritter } from './scene.js';
 import { sfx, unlockAudio } from './sound.js';
@@ -41,18 +41,20 @@ const fade = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8),
 fade.renderOrder = 999; fade.visible = false;
 scene.add(fade);
 
-let area, objects, solids, player, yaw = 0, pitch = 0, infoPage = 0;
+let area, objects, solids, player, yaw = 0, pitch = 0, pageIndex = {}, outfit = {}, tint = null;
 let playing = false, warmup = 0, lastLocal = null, transition = null, respawnTimer = 0, snapReady = true;
 
-function loadArea(id) {
+function loadArea(id, at, facing) {
   if (objects) { scene.remove(objects.group); disposeGroup(objects.group); }
-  area = buildArea(id, SETTINGS);
+  area = buildArea(id, SETTINGS, outfit);
+  if (at) { area.spawn = at; area.yaw = facing || 0; } // arrive beside the door you used
   objects = buildAreaObjects(area);
   scene.add(objects.group);
   scene.background = new THREE.Color(area.background);
-  scene.fog = new THREE.Fog(area.background, 14, 48);
+  scene.fog = new THREE.Fog(area.background, 18, 60);
   solids = area.boxes.filter(b => b.solid);
-  infoPage = 0;
+  pageIndex = {};
+  dress();
   respawn();
 }
 
@@ -61,18 +63,22 @@ function respawn() {
   yaw = area.yaw; pitch = 0; lastLocal = null; warmup = 3;
 }
 
-function goTo(id) {
+function goTo({ area: id, at, yaw: facing }) {
   if (transition) return;
   sfx.door();
-  transition = { id, t: 0, loaded: false };
+  transition = { id, at, facing, t: 0, loaded: false };
 }
 
 function press(button) {
   const a = button.action;
   button.flash = 0.25;
   sfx.button();
-  if (a.type === 'go') goTo(a.area);
-  if (a.type === 'info') { infoPage = (infoPage + 1) % INFO_PAGES.length; objects.signs.info.userData.redraw(INFO_PAGES[infoPage]); }
+  if (a.type === 'go') goTo(a);
+  if (a.type === 'page') {
+    const pages = area.pages[a.id];
+    pageIndex[a.id] = ((pageIndex[a.id] || 0) + 1) % pages.length;
+    objects.signs[a.id].userData.redraw(pages[pageIndex[a.id]]);
+  }
   if (a.type === 'setting') {
     const cycle = (list, v) => list[(list.indexOf(v) + 1) % list.length];
     if (a.key === 'turnMode') SETTINGS.turnMode = cycle(['smooth', 'snap', 'off'], SETTINGS.turnMode);
@@ -82,11 +88,15 @@ function press(button) {
     saveSettings();
     objects.signs.settings.userData.redraw(settingsLines(SETTINGS));
   }
-  if (a.type === 'color') {
-    SETTINGS.color = a.color; saveSettings(); arms.setColor(a.color);
-    setCritter(objects.displays.mannequin, critter({ color: a.color }));
-  }
-  if (a.type === 'preview') setCritter(objects.displays.mannequin, critter({ color: SETTINGS.color, ...a.look }));
+  if (a.type === 'color') { SETTINGS.color = a.color; tint = null; saveSettings(); arms.setColor(a.color); dress(); }
+  if (a.type === 'preview') { Object.assign(outfit, a.look); if (a.color) tint = a.color; dress(); }
+  if (a.type === 'clear') { outfit = {}; tint = null; dress(); }
+}
+
+// Redraws the try-on character with the current colour and previewed items.
+function dress() {
+  const parts = critter({ color: tint || SETTINGS.color, look: outfit });
+  for (const holder of objects.tryOns) setCritter(holder, parts);
 }
 
 // --- screen preview input ---------------------------------------------------
@@ -230,13 +240,15 @@ renderer.setAnimationLoop(() => {
   if (playing && !transition && dt > 0) {
     if (renderer.xr.isPresenting) updateVR(dt); else updatePreview(dt);
     if (player.head[1] < -4) respawn();
+    // walking into a doorway moves you to the next area
+    for (const t of area.triggers) if (player.head.every((v, i) => v > t.min[i] && v < t.max[i])) goTo(t.action);
   } else if (!playing) {
     camera.position.set(...add(area.spawn, [0, 0.4, 0]));
     camera.rotation.set(-0.08, 0, 0);
   }
   if (transition) {
     transition.t += dt;
-    if (!transition.loaded && transition.t >= 0.35) { loadArea(transition.id); transition.loaded = true; }
+    if (!transition.loaded && transition.t >= 0.35) { loadArea(transition.id, transition.at, transition.facing); transition.loaded = true; }
     fade.material.opacity = Math.max(0, Math.min(1, 1.3 * (1 - Math.abs(transition.t - 0.4) / 0.35)));
     if (transition.t > 0.8) transition = null;
     // in VR keep the rig aligned while the screen is dark
@@ -248,7 +260,7 @@ renderer.setAnimationLoop(() => {
   fade.visible = !!transition;
   if (fade.visible) { rig.updateMatrixWorld(true); camera.getWorldPosition(fade.position); }
   for (const s of objects.spinners) s.rotation.y += dt * 0.7;
-  if (objects.displays.mirror) objects.displays.mirror.rotation.y = -0.7 + Math.sin(performance.now() / 1400) * 0.5;
+  if (objects.displays.mirror) objects.displays.mirror.rotation.y = objects.displays.mirrorYaw + Math.sin(performance.now() / 1400) * 0.5;
   for (const b of objects.buttons) {
     b.flash = Math.max(0, b.flash - dt);
     b.object.scale.setScalar(b.flash > 0 ? 0.9 : 1);
